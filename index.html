@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XGO-Duck × Agora ConvoAI — 会听会看会找东西的机器鸭</title>
+  <meta name="description" content="XGO-Duck 双足机器鸭接入 Agora ConvoAI：端上实现、云端实现、架构图与流程图。">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="progress"></div>
+
+<nav class="nav">
+  <div class="logo">XGO-DUCK <span>×</span> AGORA</div>
+  <ol>
+    <li><a href="#duck">01 认识小鸭</a></li>
+    <li><a href="#mission">02 目标</a></li>
+    <li><a href="#big-picture">03 架构总览</a></li>
+    <li><a href="#device">04 端上</a></li>
+    <li><a href="#cloud">05 云端</a></li>
+    <li><a href="#e2e">06 一句话的旅程</a></li>
+    <li><a href="#find">07 寻物</a></li>
+    <li><a href="#lab">08 仿真与评测</a></li>
+    <li><a href="#safety">09 安全与韧性</a></li>
+    <li><a href="#numbers">10 数字</a></li>
+    <li><a href="#story">11 幕后</a></li>
+    <li><a href="#next">12 下一步</a></li>
+  </ol>
+</nav>
+
+<!-- ═════════════ HERO ═════════════ -->
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="badge-row">
+        <span class="badge hot">HACKDAY 2026</span>
+        <span class="badge cy">Agora ConvoAI</span>
+        <span class="badge cy">RTSA · RTM</span>
+        <span class="badge pk">Custom MLLM</span>
+        <span class="badge pk">Qwen Omni · ASR</span>
+        <span class="badge pk">DeepSeek</span>
+        <span class="badge gr">Arduino UNO Q</span>
+        <span class="badge gr">RL / ONNX</span>
+      </div>
+      <h1><span class="glitch" data-text="XGO-DUCK">XGO-DUCK</span><br><span class="x">×</span> Agora ConvoAI</h1>
+      <p class="lead">一只<b>会听、会看、会动</b>，还能<b>帮你找东西</b>的双足机器鸭。<br>
+        说一句「小鸭小鸭，帮我找一下杯子」，它会转头、转身、四处张望，看清楚了就告诉你东西在哪。</p>
+      <div class="terminal" style="margin-top:26px">
+        <div class="bar"><i></i><i></i><i></i><b>duck-server · session log</b><b style="margin-left:auto">示意</b></div>
+        <pre id="term"></pre>
+      </div>
+      <div class="scroll-hint">↓ 往下滚动：从<b>一只鸭子</b>开始，一步步拆到<b>每一个字节</b></div>
+    </div>
+    <div class="hero-photo reveal">
+      <img src="assets/official/studio.webp" alt="XGO-Duck 双足机器鸭">
+      <div class="sticker s1">🦆 15 SERVOS</div>
+      <div class="sticker s2">🧠 CLOUD BRAIN</div>
+      <div class="sticker s3">📡 REAL-TIME RTC</div>
+    </div>
+  </div>
+</header>
+
+<!-- ═════════════ 01 THE DUCK ═════════════ -->
+<section id="duck">
+  <div class="wrap">
+    <div class="chapter">01 / Meet the duck</div>
+    <h2>先认识一下<span class="hl">主角</span></h2>
+    <p class="lead">XGO-Duck 是陆吾智能（Luwu Dynamics）的开源双足机器鸭：3D 打印外壳、15 个总线舵机，大脑是一块 <b>Arduino UNO Q</b>，一边是 Linux，一边是 STM32。我们给它加上了云端的耳朵、眼睛和大脑。</p>
+
+    <div class="levels"><span class="on">Level 1 · 硬件</span><span>Level 2 · 目标</span><span>Level 3 · 架构</span><span>Level 4 · 细节</span></div>
+
+    <div class="grid g2" style="margin-top:22px">
+      <figure class="reveal">
+        <div class="media"><video controls playsinline preload="metadata" poster="assets/official/promo.webp" src="assets/official/duck-zh.mp4"></video></div>
+        <div class="credit">官方宣传片 01:26 · 素材来自 <a href="https://www.xgorobot.com/duck.html" target="_blank" rel="noopener">xgorobot.com</a> © 陆吾智能</div>
+      </figure>
+      <div class="grid g2 reveal">
+        <div class="card y"><div class="icon">🧠</div><h3>双脑主控</h3><p><b>UNO Q</b>：Linux 跑 50 Hz 强化学习策略（ONNX），STM32 跑 100 Hz 舵机与 IMU 控制环。</p></div>
+        <div class="card y"><div class="icon">🦿</div><h3>15 个舵机</h3><p>双腿 10 个、头颈 4 个、嘴 1 个。会走、会起身、会叼东西，嘴巴还能跟着说话张合。</p></div>
+        <div class="card c"><div class="icon">👀</div><h3>头部 USB 媒体</h3><p>USB 摄像头（自带双麦）+ USB 声卡喇叭，经 hub 接入 UNO Q 唯一的 Type-C 口。</p></div>
+        <div class="card c"><div class="icon">📏</div><h3>8×8 ToF + IMU</h3><p>VL53L5CX 64 区测距（5 Hz）用来避障；QMI8658 六轴 IMU 用来判断摔倒和起身。</p></div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:20px">
+      <figure class="reveal"><div class="media"><img src="assets/official/room.webp" alt="XGO-Duck 在客厅"></div><div class="credit">图：陆吾智能官网</div></figure>
+      <figure class="reveal"><div class="media"><img src="assets/official/prototype.webp" alt="XGO-Duck 俯身叼布" style="aspect-ratio:16/9;object-fit:cover;object-position:50% 70%"></div><div class="credit">叼取动作原型 · 图：陆吾智能官网</div></figure>
+      <figure class="reveal"><div class="media"><video controls playsinline preload="metadata" poster="assets/official/prototype.webp" src="assets/official/prototype.mp4" style="aspect-ratio:16/9;object-fit:cover"></video></div><div class="credit">实机原型演示 00:36 · © 陆吾智能</div></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 02 MISSION ═════════════ -->
+<section id="mission">
+  <div class="wrap">
+    <div class="chapter">02 / The mission</div>
+    <h2>出厂的小鸭会走路。我们想让它<span class="hl">听懂你、帮你找东西</span>。</h2>
+    <p class="lead">官方的叼取是预训练动作，没有识别和定位。我们这次黑客松要做的，是一条完整的「语音 → 理解 → 观察 → 行动 → 回答」闭环：</p>
+
+    <div class="levels"><span>Level 1 · 硬件</span><span class="on">Level 2 · 目标</span><span>Level 3 · 架构</span><span>Level 4 · 细节</span></div>
+
+    <div class="grid g4" style="margin-top:28px">
+      <div class="card y reveal"><div class="tag">step 1</div><h3>🎙️ 听</h3><p>头部麦克风采集，实时推流到云端，支持随时打断。</p></div>
+      <div class="card c reveal"><div class="tag">step 2</div><h3>🧠 想</h3><p>云端分快慢四档判断：急停、常用指令、闲聊，还是一个「找东西」任务。</p></div>
+      <div class="card p reveal"><div class="tag">step 3</div><h3>👀 看 &amp; 动</h3><p>边转边看，看到目标就刹车，再闭环走过去确认。</p></div>
+      <div class="card g reveal"><div class="tag">step 4</div><h3>🗣️ 说</h3><p>先把事做完再开口，嘴巴跟着声音张合；拿不准就问你「是这个吗？」</p></div>
+    </div>
+
+    <div class="video-slot reveal" style="margin-top:30px" data-src="assets/videos/01-demo.mp4">
+      <div class="placeholder">
+        <div class="rec">VIDEO SLOT 01</div>
+        <h4>主演示：从「小鸭小鸭」到「找到啦」</h4>
+        <p>建议 30–90 秒、横屏 16:9。把视频放到下面这个位置，刷新页面就会自动出现：</p>
+        <code></code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 03 BIG PICTURE ═════════════ -->
+<section id="big-picture">
+  <div class="wrap">
+    <div class="chapter">03 / Big picture</div>
+    <h2>三段式架构：<span class="hl">端上</span> · <span style="color:var(--cyan)">ConvoAI</span> · <span style="color:var(--pink)">duck-server</span></h2>
+    <p class="lead">鸭子身上只做「感知、执行、安全」。ConvoAI 负责实时音视频和 RTM 信令；真正的大脑是我们自己的 <b>duck-server</b>，通过 ConvoAI 的 <b>Custom MLLM</b> 接口接入：音频、画面、RTM 消息都经过 ConvoAI 转到 duck-server，指令也经 ConvoAI 发回鸭子。</p>
+
+    <div class="levels"><span>Level 1 · 硬件</span><span>Level 2 · 目标</span><span class="on">Level 3 · 架构</span><span>Level 4 · 细节</span></div>
+
+    <div class="diagram reveal" style="margin-top:22px">
+      <div class="diagram-title">Architecture · 系统架构图 <b>flowing dots = data</b></div>
+      <div class="arch">
+        <div class="col dev">
+          <h4>🦆 端上 · Arduino UNO Q</h4>
+          <div class="box g"><b>头部 USB</b><span>摄像头（MJPEG + 双麦）· USB 声卡喇叭</span></div>
+          <div class="box g"><b>convo_live 客户端（Python）</b><span>音视频中转 · RTM 指令执行 · 长指令进度上报 · 1 Hz 心跳</span></div>
+          <div class="box sub g"><b>convo_rtc（C · RTSA SDK）</b><span>G.722 音频 · 1 fps JPEG · RTM 收发</span></div>
+          <div class="box g"><b>duck-control 服务（App Lab）</b><span>control.sock / audio.sock · 50 Hz ONNX 策略 · ToF · 口型</span></div>
+          <div class="box sub g"><b>STM32 · Zephyr 固件</b><span>100 Hz 控制环 · 15 舵机 · IMU · ToF</span></div>
+        </div>
+        <div class="pipe">
+          <div>RTC 音频 20 ms<br>视频 1 fps</div><div class="ln"></div>
+          <div class="ln back"></div><div>TTS 音频</div>
+          <div class="ln back"></div><div>RTM 指令 ⇄ 进度 / 回执</div>
+        </div>
+        <div class="col net">
+          <h4>📡 Agora ConvoAI</h4>
+          <div class="box c"><b>RTC 频道</b><span>设备 UID ⇄ 智能体 UID<br>上行：麦克风 + 回声参考，1 fps 画面<br>下行：智能体语音、字幕</span></div>
+          <div class="box c"><b>RTM 频道（与 RTC 同名）</b><span>device_command：action / progress / result<br>device_state 1 Hz 心跳</span></div>
+          <div class="box c"><b>custom_mllm 桥</b><span>把音频、画面、RTM 消息转成 WebSocket 事件；断线时自动替鸭子发 <code>duck.stop</code></span></div>
+        </div>
+        <div class="pipe r">
+          <div>WebSocket<br>/v1/realtime</div><div class="ln"></div>
+          <div class="ln back"></div><div>语音 24 kHz</div>
+          <div class="ln back"></div><div>rtm.publish</div>
+        </div>
+        <div class="col cloud">
+          <h4>🧠 duck-server · 三层</h4>
+          <div class="box p"><b>实时交互层</b><span>Hearing（ten-vad + 流式 ASR）· Router · Talk（Omni + 预录应答）<br>永不被慢任务阻塞</span></div>
+          <div class="box p"><b>任务层</b><span>TaskManager：最多一个慢任务 · FindTask · Executor 视觉伺服</span></div>
+          <div class="box p"><b>设备层</b><span>DeviceLink 长指令租约 · Body 串行动作 + 画面对齐 · FrameStore</span></div>
+          <div class="box sub p"><b>模型</b><span>Qwen ASR · Qwen Omni · 百炼闸门 · qwen3.8-flash · deepseek-flash</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagram reveal" style="margin-top:20px">
+      <div class="diagram-title">Flow · 模块关系图 <b>mermaid</b></div>
+      <pre class="mermaid">
+flowchart LR
+  subgraph DEV["🦆 端上 · UNO Q"]
+    HEAD["头部 USB<br/>摄像头 · 麦克风 · 喇叭"]
+    CLI["convo_live<br/>+ convo_rtc"]
+    CTRL["duck-control<br/>策略 · ToF · 音频服务"]
+  end
+  subgraph CV["📡 Agora ConvoAI"]
+    RTC(("RTC"))
+    RTM(("RTM"))
+    BR["custom_mllm 桥"]
+  end
+  subgraph SRV["🧠 duck-server"]
+    RT["实时交互层<br/>Hearing · Router · Talk"]
+    TK["任务层<br/>TaskManager · Executor"]
+    DL["设备层<br/>DeviceLink · Body"]
+  end
+  subgraph AI["模型"]
+    ASR["Qwen ASR Realtime"]
+    OMNI["Qwen Omni Realtime"]
+    DEC["百炼闸门 + qwen3.8-flash 意图"]
+    PLAN["deepseek-flash 规划"]
+    SPOT["qwen3.8-flash 发现器"]
+  end
+  HEAD <--> CTRL
+  CTRL <--> CLI
+  CLI <--> RTC
+  CLI <--> RTM
+  RTC <--> BR
+  RTM <--> BR
+  BR <-- "WebSocket /v1/realtime" --> RT
+  RT --> TK --> DL
+  DL -- "rtm.publish" --> BR
+  RT <--> ASR
+  RT <--> OMNI
+  RT --> DEC
+  TK --> PLAN
+  TK --> SPOT
+      </pre>
+    </div>
+
+    <div class="grid g3" style="margin-top:20px">
+      <div class="card g reveal"><div class="tag">design rule 1</div><h3>端上不做「聪明事」</h3><p>端上只负责采集、执行和安全兜底。模型、提示词、寻物策略都在 duck-server，改策略不用刷机。</p></div>
+      <div class="card c reveal"><div class="tag">design rule 2</div><h3>ConvoAI 管传输，服务管大脑</h3><p>duck-server 不直接连 RTC/RTM：所有媒体和 RTM 消息都经 ConvoAI 的 Custom MLLM 接口进出，协议是 OpenAI Realtime GA 加扩展事件。</p></div>
+      <div class="card p reveal"><div class="tag">design rule 3</div><h3>先做后说</h3><p>实时语音模型从不自动回复；指令先发给鸭子，再播应答或让 Omni 开口，动作结果只按真实回执说。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 04 DEVICE ═════════════ -->
+<section id="device">
+  <div class="wrap">
+    <div class="chapter">04 / On the device</div>
+    <h2>端上实现：从<span class="hl">舵机</span>一路叠到<span class="hl">实时音视频</span></h2>
+    <p class="lead">UNO Q 上有五层软件，每一层只跟相邻的层打交道。越往下越实时、越接近硬件；越往上越接近网络。</p>
+
+    <div class="levels"><span>Level 1 · 硬件</span><span>Level 2 · 目标</span><span>Level 3 · 架构</span><span class="on">Level 4 · 端上细节</span></div>
+
+    <div class="stack reveal" style="margin-top:22px">
+      <div class="layer"><div class="lv">L5 · 会话</div><div class="what"><b>convo_live.py</b>：加载配置、签 Token、拉起 RTSA、执行 RTM 短指令和长指令（每 500 ms 报进度）、发 1 Hz 心跳；音视频<b>中转</b>保证头部掉线时会话不中断</div><div class="hz">RTM · 1 Hz</div></div>
+      <div class="layer"><div class="lv">L4 · 实时传输</div><div class="what"><b>convo_rtc</b>（C，Agora RTSA SDK）：G.722 上下行、抖动缓冲、2 s 播放队列，<code>SIGUSR1</code> 立即清空播放（打断）</div><div class="hz">20 ms 帧</div></div>
+      <div class="layer"><div class="lv">L3 · 设备服务</div><div class="what"><b>duck-control</b>：HTTP over Unix socket 提供动作、ToF、音频接口；动作带租约和幂等 ID；48 kHz 麦克风降到 16 kHz</div><div class="hz">control.sock</div></div>
+      <div class="layer"><div class="lv">L2 · 运动策略</div><div class="what"><b>ONNX 强化学习策略</b>：行走、起身、叼取等 8 个模型；摔倒自动切换起身策略；口型由播放包络驱动</div><div class="hz">50 Hz</div></div>
+      <div class="layer"><div class="lv">L1 · 固件</div><div class="what"><b>STM32 · Zephyr</b>：通过 Bridge RPC（2 Mbaud）收目标、发状态；1 Mbaud 舵机总线；IMU 与 ToF 采集</div><div class="hz">100 Hz</div></div>
+    </div>
+
+    <div class="diagram reveal" style="margin-top:22px">
+      <div class="diagram-title">Device · 端上进程与通道 <b>mermaid</b></div>
+      <pre class="mermaid">
+flowchart TB
+  subgraph HOST["Linux 宿主进程"]
+    LIVE["convo_live.py"]
+    AR["AudioRelay<br/>静音补帧 · 自动重连"]
+    VR["VideoRelay<br/>摄像头掉线只暂停画面"]
+    VID["duck_video<br/>640×480 MJPEG → 1 fps"]
+    RTCP["convo_rtc · RTSA"]
+  end
+  subgraph APP["duck-control · App Lab 应用"]
+    API["control.sock<br/>/actions /status /tof /audio"]
+    AUD["audio.sock<br/>DUCKPCM1 协议"]
+    POL["ONNX 策略 50 Hz<br/>摔倒恢复 · ToF 避障"]
+    MOUTH["口型发布器"]
+  end
+  subgraph FW["STM32 · Zephyr"]
+    LOOP["控制环 100 Hz"]
+    SERVO["15 × 总线舵机"]
+    IMU["QMI8658 IMU"]
+    TOF["VL53L5CX 8×8 ToF"]
+  end
+  CAM["USB 摄像头 + 双麦"] --> VID --> VR -- "CONVO_VIDEO_FD" --> RTCP
+  CAM --> AUD
+  AUD <-- "16 kHz 立体声 / P·F 包" --> AR <-- "stdin socket" --> RTCP
+  AUD --> SPK["USB 喇叭"]
+  AUD --> MOUTH --> POL
+  LIVE --> AR
+  LIVE --> VR
+  LIVE -- "PUT /actions/move/id" --> API
+  API --> POL
+  POL <-- "Bridge RPC" --> LOOP
+  LOOP --> SERVO
+  IMU --> LOOP
+  TOF --> LOOP
+  RTCP <-- "RTM 消息 / 回执" --> LIVE
+      </pre>
+    </div>
+
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card reveal">
+        <div class="tag">protocol · audio.sock</div>
+        <h3>一条 socket，双向音频</h3>
+        <ul>
+          <li>握手：<code>DUCKPCM1\n</code> → <code>OK\n</code></li>
+          <li>上行：16 kHz S16LE，<b>麦克风 + 播放参考</b>交织；20 ms = 1280 字节。云端用参考声道做回声消除</li>
+          <li>下行：<code>P</code> + 长度 + PCM（播放），<code>F</code>（打断时清空）</li>
+        </ul>
+      </div>
+      <div class="card reveal">
+        <div class="tag">protocol · control.sock</div>
+        <h3>动作是一张「带回执的工单」</h3>
+        <ul>
+          <li><code>PUT /actions/{route}/{id}</code>：202 已接受 · 409 忙 · 503 未就绪</li>
+          <li>同一个 ID 重复提交只执行一次（幂等），回执写入 SQLite</li>
+          <li>语音动作每 0.8 s 续租，客户端掉线动作自动取消</li>
+          <li>长指令 walk / rotate 带租约，云端每 1 s 续期，到期自动停</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-top:20px">
+      <div class="video-slot reveal" data-src="assets/videos/02-device.mp4">
+        <div class="placeholder">
+          <div class="rec">VIDEO SLOT 02</div>
+          <h4>端上实拍：起立、转头、ToF 避障</h4>
+          <p>建议拍鸭子近景，配合终端日志分屏。放到：</p>
+          <code></code>
+        </div>
+      </div>
+      <figure class="reveal">
+        <div class="media"><img src="assets/project/duck-eye-view.jpg" alt="鸭子头部摄像头拍到的画面"></div>
+        <div class="credit">👀 鸭子视角：头部 USB 摄像头实拍的一帧（640×480 MJPEG），这就是云端看到的画面</div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 05 CLOUD ═════════════ -->
+<section id="cloud">
+  <div class="wrap">
+    <div class="chapter">05 / In the cloud · duck-server</div>
+    <h2>云端实现：<span class="hl">快的</span>和<span class="hl">慢的</span>分开跑</h2>
+    <p class="lead">duck-server 是一个独立的 Python 3.14 服务（aiohttp，端口 8765），一条 WebSocket 连接就是一个会话。它分三层：<b>实时交互层</b>负责听和说，永远不等慢任务；<b>任务层</b>一次只跑一个慢任务，是驱动身体的唯一入口；<b>设备层</b>负责 RTM 指令、租约和画面对齐。</p>
+
+    <div class="callout">
+      <b>一句话怎么被处理（由快到慢四档）：</b>① 中间转写里出现「停 / 别动 / 站住」，不等模型立刻急停 → ② 「左转」「往前走两步」这类常用说法用规则直接执行 → ③ 百炼闸门（约 0.2 s）和 qwen3.8-flash 意图模型（约 0.8 s）<b>并行</b>：闸门确定是闲聊或做不到就直接拍板 → ④ 否则以意图模型的 function call 为准。两个模型并行后，等待时间只取决于较慢的那个，不再两者相加。
+    </div>
+
+    <div class="grid g4" style="margin-top:6px">
+      <div class="card p reveal"><div class="tag">hearing</div><h3>👂 Hearing</h3><p>本地 <b>ten-vad</b> 每 16 ms 判断一次说没说话，只把人声送给 <b>qwen3-asr-flash-realtime</b>；停顿 300 ms 提交，约 150–250 ms 出最终结果。</p></div>
+      <div class="card p reveal"><div class="tag">router</div><h3>🚦 Router</h3><p>停止词 → 常用指令 → 闸门 ‖ 意图并行。闸门只在确定是<b>闲聊</b>或<b>做不到</b>时抢先拍板，其余以意图模型为准；意图模型失败时退回闲聊，不会乱动。</p></div>
+      <div class="card p reveal"><div class="tag">talk</div><h3>🗣️ Talk</h3><p><b>qwen3.8-omni-flash-realtime</b> 手动轮次、每秒最多看一张图；「好嘞」「好，我找找」用<b>预录应答</b>，同一个音色，零等待。</p></div>
+      <div class="card p reveal"><div class="tag">tasks</div><h3>🧭 TaskManager</h3><p>最多一个慢任务（寻物）；寻物中说的动作变成「指路」信号，同一个目标再说一遍只补充线索。</p></div>
+    </div>
+
+    <div class="diagram reveal" style="margin-top:22px">
+      <div class="diagram-title">duck-server · 三层架构 <b>mermaid</b></div>
+      <pre class="mermaid">
+flowchart LR
+  C["ConvoAI custom_mllm"] <-->|"WebSocket /v1/realtime"| S["Session"]
+  subgraph SRV["duck-server"]
+    S --> R["实时交互层<br/>Hearing · Talk · Router"]
+    R -->|"StartFind · SendSignal · StopAll · RunAction · GetStatus"| T["任务层<br/>TaskManager · FindTask · Executor"]
+    T -->|"TaskEvent · ActionFinished"| R
+    T -->|"Body.run · stop · view_after"| D["设备层<br/>Body · DeviceLink · FrameStore"]
+  end
+  R <-->|"手动轮次"| O["Qwen Omni Realtime"]
+  R <-->|"本地 ten-vad + 流式"| A["Qwen ASR Realtime"]
+  R -->|"并行"| I["百炼闸门 + 意图模型"]
+  T -->|"流式行指令（带图）"| M["deepseek-flash 规划"]
+  T -->|"快速发现（带图）"| P["qwen3.8-flash 发现器"]
+  D -->|"rtm.publish"| S
+      </pre>
+    </div>
+
+    <div class="diagram reveal" style="margin-top:20px">
+      <div class="diagram-title">Router · 一句话进来之后怎么决定 <b>mermaid</b></div>
+      <pre class="mermaid">
+flowchart TD
+  IN(["用户说话"]) --> VAD["ten-vad<br/>16 ms 一帧"]
+  VAD --> ASR["流式 ASR<br/>partial / final"]
+  ASR -->|"partial 含停止词"| STOP["⛔ StopAll<br/>先发 duck.stop · 播「好，停下了」"]
+  ASR -->|"第一次停顿"| INST{"常用指令？<br/>左转 · 掉头 · 往前走两步"}
+  INST -->|"命中"| RUN["RunAction 立即执行<br/>不调用模型"]
+  INST -->|"没命中 · final"| PAR{{"闸门 ‖ 意图 并行"}}
+  PAR -->|"闲聊 · 置信 ≥ 0.7"| CHAT["Talk：Omni 回复"]
+  PAR -->|"做不到 · 置信 ≥ 0.9"| CANNOT["直接告诉用户做不到<br/>拿、搬东西、开门…"]
+  PAR -->|"其他"| FC{"意图 function call"}
+  FC -->|"action"| RUN
+  FC -->|"start_find"| FIND["TaskManager 启动寻物"]
+  FC -->|"hint · route · answer · retarget · cancel"| SIG["发给进行中的任务"]
+  FC -->|"chat"| CHAT
+  RUN --> PUB["先发 RTM 指令"]
+  FIND --> PUB
+  PUB --> ACK["再播预录应答<br/>好嘞 / 好，我找找"]
+  PUB -->|"回执"| NOTE["写成 [内部消息]"]
+  NOTE --> CHAT
+      </pre>
+    </div>
+
+    <div class="grid g2" style="margin-top:20px">
+      <div class="diagram reveal">
+        <div class="diagram-title">Gate · 闸门把一句话分成哪几类 <b>百炼决策模型 · 约 0.2 s</b></div>
+        <p class="muted" style="font-size:14px;margin:0 0 10px">它只回答一个问题：「刚听到的这句话，是要鸭子做哪一类事？」并给出置信度。</p>
+        <table>
+          <thead><tr><th>类别</th><th>例子</th><th>闸门之后</th></tr></thead>
+          <tbody>
+            <tr><td><b>chat</b></td><td>闲聊、提问、问看到了什么、问找到没、旁边的人在说话</td><td>置信 ≥ 0.7：<b>直接让 Omni 回答</b>，不等意图模型</td></tr>
+            <tr><td><b>cannot</b></td><td>拿、搬东西，开门</td><td>置信 ≥ 0.9：<b>直接说做不到</b></td></tr>
+            <tr><td><b>action</b></td><td>转身、走路、抬头、站起来、附加技能</td><td>等意图模型算出具体参数</td></tr>
+            <tr><td><b>find</b></td><td>帮我找钥匙、换成找杯子</td><td>等意图模型</td></tr>
+            <tr><td><b>task</b></td><td>寻物中：在沙发旁边、不是这个、就是它</td><td>等意图模型（只在寻物时出现）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card reveal">
+        <div class="tag">why a gate · 并行赛跑</div>
+        <h3>大部分话只是闲聊，没必要等 0.8 秒</h3>
+        <p>闸门和意图模型<b>同时发出</b>，谁先回来先看谁：</p>
+        <div class="race">
+          <div class="race-row"><span class="race-lbl">以前：串行</span><div class="race-track"><i class="seg g" style="width:20%">闸门 0.2</i><i class="seg p" style="width:80%">意图 0.8</i></div><span class="race-t">≈ 1.0 s</span></div>
+          <div class="race-row"><span class="race-lbl">现在：闲聊 / 做不到</span><div class="race-track"><i class="seg g" style="width:20%">0.2</i></div><span class="race-t hl">≈ 0.2 s</span></div>
+          <div class="race-row"><span class="race-lbl">现在：动作 / 寻物</span><div class="race-stack"><div class="race-track"><i class="seg g ghost" style="width:20%" title="闸门不够确定，交给意图模型">闸门</i></div><div class="race-track"><i class="seg p" style="width:80%">意图 0.8（同时开始）</i></div></div><span class="race-t">≈ 0.8 s</span></div>
+        </div>
+        <ul>
+          <li>闸门<b>只能提前放行</b>：不决定具体做什么，也不会直接让鸭子动</li>
+          <li>没那么确定时，一律以意图模型的 function call 为准</li>
+          <li><b>可选</b>：不配置 <code>DUCK_GATE_URL</code> 就只用意图模型；闸门出错也只是等意图模型</li>
+        </ul>
+        <p class="muted" style="font-size:13px">依据：12-16 真机日志里，两个模型串行时每个动作都要等约 1 s（<code>server/…/realtime/router.py</code>）。</p>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:20px">
+      <div class="card reveal"><div class="tag">barge-in</div><h3>随时打断</h3><p>一开口就取消正在说的话；必须说的话没被听到会重排一次。寻物中普通说话不取消任务，只暂停新动作最多 8 s。</p></div>
+      <div class="card reveal"><div class="tag">defer_reply</div><h3>「先转过去，再说看到什么」</h3><p>先执行动作，等到动作完成后的新画面（最多等 1.5 s），再让 Omni 回答，避免拿旧画面胡说。</p></div>
+      <div class="card reveal"><div class="tag">resilience</div><h3>模型掉线也不慌</h3><p>Omni 断线 1–5 s 退避重连，并重放最近 24 行上下文；附加技能（点头、抬脚…）并行执行，不打断寻物。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 06 END TO END ═════════════ -->
+<section id="e2e">
+  <div class="wrap">
+    <div class="chapter">06 / One sentence, end to end</div>
+    <h2>一句「<span class="hl">向右转</span>」的完整旅程</h2>
+    <p class="lead">把前面所有模块串起来：声音从鸭子头上出发，经 ConvoAI 到 duck-server，被规则直接认出来，变成一条 RTM 指令，再变回一句「好嘞」和一张嘴的开合。全程不需要等大模型。</p>
+
+    <div class="diagram reveal" style="margin-top:22px">
+      <div class="diagram-title">Sequence · 语音到动作再到回答 <b>mermaid</b></div>
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as 主人
+  participant D as 端上 客户端+RTSA
+  participant C as ConvoAI
+  participant S as duck-server
+  participant Q as Qwen ASR
+  participant B as duck-control+STM32
+  U->>D: "小鸭，向右转"（头部麦克风）
+  D->>C: RTC 上行 G.722，20 ms 一帧
+  C->>S: input_audio_buffer.append 16 kHz
+  S->>S: ten-vad 判定开始说话
+  S->>Q: 只送人声
+  Q-->>S: partial「向右转」
+  S->>S: 第一次停顿，规则命中，不调用模型
+  S->>C: rtm.publish duck.turn，deg 为 -90
+  C->>D: RTM device_command
+  D->>B: PUT /actions/turn/command_id
+  S->>C: 预录应答「好嘞」24 kHz
+  C->>D: RTC 下行
+  D->>U: 喇叭播放，嘴部舵机跟着张合
+  B-->>D: 回执 done，转了 -90°
+  D->>C: RTM result，带同一个 command_id
+  C->>S: rtm.message
+  S->>S: 写成 [内部消息] 已右转
+      </pre>
+    </div>
+
+    <div class="grid g2" style="margin-top:20px">
+      <div class="diagram reveal">
+        <div class="diagram-title">Startup · 端上会话启动顺序 <b>mermaid</b></div>
+        <pre class="mermaid">
+flowchart TD
+  S0["启动 convo_live"] --> S1["降低 CPU 优先级<br/>让出核心给运动控制"]
+  S1 --> S2["连接 audio.sock<br/>失败也继续，后台重连"]
+  S2 --> S3["打开摄像头中转<br/>没摄像头也继续"]
+  S3 --> S4["本地签 AccessToken2<br/>拉起 convo_rtc"]
+  S4 --> S5["等待 RTC_JOINED<br/>和 RTM_SUBSCRIBED"]
+  S5 --> S6["开始 1 Hz 心跳"]
+  S6 --> S7["REST Join<br/>mllm.vendor = custom"]
+  S7 --> S8["ConvoAI 连上 duck-server<br/>智能体入频道"]
+  S8 --> S9{"--stand-first ?"}
+  S9 -->|"是"| S10["起立并确认站稳 1.2 s"]
+  S9 -->|"否"| S11["坐着对话"]
+        </pre>
+      </div>
+      <div class="card reveal">
+        <div class="tag">rtm envelope</div>
+        <h3>指令、进度和回执</h3>
+<pre class="mono" style="font-size:12.5px;white-space:pre-wrap;color:#cfe3f5;margin:10px 0 0">{
+  "type": "device_command",
+  "schema": "botstation.device-command",
+  "command_id": "c-42",
+  "command": {
+    "type": "action",     // 长指令每 500 ms 回 "progress"
+    "name": "duck.walk",  // 结束时回 "result"
+    "params": { "direction": "forward", "distance_m": 1.2,
+                "turn_rate_deg_s": 8, "lease_ms": 3000 }
+  }
+}
+// result.status：done · blocked · fallen · cancelled · rejected · failed</pre>
+        <p class="muted" style="font-size:13px;margin-top:10px">短指令：<code>duck.look</code> · <code>duck.turn</code> · <code>duck.step</code> · <code>duck.stop</code> · <code>duck.stand</code>。长指令：<code>duck.walk</code> · <code>duck.rotate</code>（±1080°）· <code>duck.update</code>（续期、改剩余目标）。附加技能：<code>duck.sit</code> · <code>duck.set_mouth</code> · <code>duck.getTOF</code> · 抬脚 · 倒立 · 叼取 · 翻滚 · 点头 · 摇头。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 07 FIND ═════════════ -->
+<section id="find">
+  <div class="wrap">
+    <div class="chapter">07 / Find my stuff</div>
+    <h2>寻物：<span class="hl">边转边看</span>，看到就刹车，走过去再确认</h2>
+    <p class="lead">寻物由三个角色配合：<b>deepseek-flash 规划器</b>看图后流式吐出一行行指令（边生成边执行）；<b>视觉伺服执行器</b>负责转身、看、走近；<b>qwen3.8-flash 发现器</b>在转身过程中逐帧盯着目标，约 0.8 s 一次。拿不准的候选仍然会问你。</p>
+
+    <div class="diagram reveal" style="margin-top:22px">
+      <div class="diagram-title">FindTask · 寻物流程 <b>mermaid</b></div>
+      <pre class="mermaid">
+flowchart TD
+  F0(["帮我找一下 X"]) --> F1["StartFind：先发指令<br/>再播「好，我找找」"]
+  F1 --> F2{"说了方向吗？<br/>左后方 · 右边"}
+  F2 -->|"说了"| F3["先转过去"] --> L
+  F2 -->|"没说"| L["观察：动作停稳后的对齐画面"]
+  L --> P["deepseek-flash 流式行指令<br/>seen · look · turn · approach · ask · found · give_up"]
+  P --> G["几何换算方位距离<br/>安全护栏检查"]
+  G -->|"turn ≥ 45°"| BRAKE["视觉刹车<br/>发现器逐帧看，看到就 duck.update 截短"]
+  G -->|"look"| SCAN["转头扫视<br/>最多 4 个视角，看到就停"]
+  G -->|"approach"| WALK["闭环走近<br/>duck.walk 到目标前 0.45 m<br/>边走边修正方向 ≤ 20°/s"]
+  BRAKE --> L
+  SCAN --> L
+  WALK --> L
+  G -->|"found：目标在当前画面里"| OK(["✅ 告诉你在哪"])
+  G -->|"ask：只有「可能是」"| ASK["问你：是这个吗？"]
+  ASK -->|"是"| OK
+  ASK -->|"不是：永久排除"| L
+  G -->|"give_up：已看过足够范围"| NF(["说明没找到"])
+  L -.->|"12 步 / 150 s 用完"| END(["问最像的那个，或放弃"])
+      </pre>
+    </div>
+
+    <div class="grid g3" style="margin-top:20px">
+      <div class="card y reveal"><div class="tag">guard</div><h3>🛡️ 安全护栏</h3><p>最多 12 步、150 s、问 4 次，每次等回答 25 s。「找到」必须指向当前画面里的目标，框贴边就重新对准。连续失败 2 次或设备 6 s 没心跳就结束。</p></div>
+      <div class="card y reveal"><div class="tag">coverage</div><h3>🧭 看够了才放弃</h3><p>按 10° 一格记录看过的方向：前 3 步不许放弃，还有 60° 以上没看过也不许放弃。</p></div>
+      <div class="card y reveal"><div class="tag">talk while finding</div><h3>💬 找的时候随时插话</h3><p>补线索、语音指路（「再往左一点」）、确认或排除候选、换目标、喊停，都能实时生效。</p></div>
+    </div>
+
+    <div class="video-slot reveal" style="margin-top:24px" data-src="assets/videos/03-find.mp4">
+      <div class="placeholder">
+        <div class="rec">VIDEO SLOT 03</div>
+        <h4>寻物全过程：转身刹车 → 走近 → 回答</h4>
+        <p>建议把鸭子视角画面和第三人称画面拼在一起。放到：</p>
+        <code></code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 08 LAB ═════════════ -->
+<section id="lab">
+  <div class="wrap">
+    <div class="chapter">08 / Lab &amp; simulator</div>
+    <h2>真机太慢？先在<span class="hl">仿真</span>里让 AI 自己测</h2>
+    <p class="lead">鸭子一次只能测一个场景，还会摔、会没电。所以我们做了 <b>duck-sim</b>（AI2-THOR / MuJoCo 仿真鸭子）和 <b>duck-lab</b>（3D 工作室 + 回放 + 自动评测）。只有鸭子本体换成了仿真，ConvoAI 和 duck-server 都是真的。</p>
+
+    <div class="grid g3" style="margin-top:22px">
+      <div class="card c reveal"><div class="tag">studio</div><h3>🎮 3D 工作室</h3><p>React + Three.js：在浏览器里和仿真鸭子实时对话，看画面、任务进度和设备指令，调参数。</p></div>
+      <div class="card c reveal"><div class="tag">replays</div><h3>⏪ 会话回放</h3><p>机器人位姿每 50 ms 记一次；双声道音频（左边用户、右边鸭子），和字幕、指令、评测报告按时间轴同步回放。</p></div>
+      <div class="card c reveal"><div class="tag">autotest</div><h3>🤖 AI 全链路评测</h3><p>deepseek-flash 扮演用户，能看鸭子摄像头画面，用 MiniMax 流式 TTS 开口说话；结束后由独立裁判打分。</p></div>
+    </div>
+
+    <div class="diagram reveal" style="margin-top:20px">
+      <div class="diagram-title">Autotest · 自动评测闭环 <b>mermaid</b></div>
+      <pre class="mermaid">
+flowchart LR
+  USER["AI 模拟用户<br/>deepseek-flash 看画面"] -->|"MiniMax 流式 TTS"| LAB["duck-lab<br/>扮演设备加入 RTC/RTM"]
+  LAB <-->|"RTC 音视频 · RTM"| CV["Agora ConvoAI"]
+  CV <-->|"/v1/realtime"| SRV["duck-server"]
+  LAB <-->|"/device WebSocket<br/>RTM 消息 · JPEG 帧"| SIM["duck-sim<br/>AI2-THOR / MuJoCo"]
+  SIM -->|"摄像头画面"| USER
+  LAB --> REC["录制：位姿 · 双声道音频 · 指令"]
+  REC --> JUDGE["独立裁判<br/>硬指标 + 0–100 分"]
+      </pre>
+    </div>
+
+    <div class="grid g2" style="margin-top:20px">
+      <div class="diagram reveal">
+        <div class="diagram-title">Scenarios · 内置评测场景</div>
+        <table>
+          <thead><tr><th>场景</th><th>测什么</th><th>时限</th></tr></thead>
+          <tbody>
+            <tr><td><b>commands</b></td><td>常用动作指令</td><td>120 s</td></tr>
+            <tr><td><b>chat_vision</b></td><td>边聊边问看到了什么</td><td>110 s</td></tr>
+            <tr><td><b>rapid_control</b></td><td>连续快速指挥</td><td>130 s</td></tr>
+            <tr><td><b>find_reach</b></td><td>找到并走到 1 m 内</td><td>150 s</td></tr>
+            <tr><td><b>find_interrupt</b></td><td>寻物中插话、指路</td><td>155 s</td></tr>
+            <tr><td><b>retarget_stop</b></td><td>换目标、喊停、打断</td><td>130 s</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="font-size:13px;margin:10px 0 0">裁判硬指标：识别成功率 · 平均首次反应时间 · 设备指令数和失败数 · 最终离目标距离 · 是否走到。</p>
+      </div>
+      <div class="card reveal">
+        <div class="tag">sim profile · xgo-2026-12</div>
+        <h3>把真机的「毛病」也仿进去</h3>
+        <p>用 12-16 的 <b>24 次真机会话、138 条回执、1858 条心跳</b>标定出 <code>xgo-2026-12</code> 档位：</p>
+        <ul>
+          <li>转身 25.7°/s，起停各 1.83 s；行走 0.07 m/s</li>
+          <li>转身卡住概率 0.61、摔倒概率 0.08，航向漂移</li>
+          <li>ToF 0.42 s 唤醒、5.46 s 休眠，分区丢失和假近距离回波</li>
+          <li>必须先站起来才能动；摄像头 1 fps 带噪声</li>
+        </ul>
+        <p class="muted" style="font-size:13px">另有理想档位 <code>clean</code>；<code>replay.py</code> 把真机的指令序列放进仿真重跑，对比结果、耗时和 ToF。</p>
+      </div>
+    </div>
+
+    <div class="video-slot reveal" style="margin-top:24px" data-src="assets/videos/06-lab.mp4">
+      <div class="placeholder">
+        <div class="rec">VIDEO SLOT 06</div>
+        <h4>duck-lab：3D 工作室 / 回放 / 自动评测录屏</h4>
+        <p>放到：</p>
+        <code></code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 09 SAFETY ═════════════ -->
+<section id="safety">
+  <div class="wrap">
+    <div class="chapter">09 / Safety &amp; resilience</div>
+    <h2>机器人会摔、会掉线、会没电。<span class="hl">兜底</span>比功能更重要。</h2>
+
+    <div class="grid g3" style="margin-top:22px">
+      <div class="card g reveal"><div class="tag">fall recovery</div><h3>🤸 摔倒自己起</h3><p>俯仰 &gt; 55° 或横滚 &gt; 35° 持续 0.15 s → 切换起身策略；倾角 &lt; 15° 保持 1 s 才算站稳。</p></div>
+      <div class="card g reveal"><div class="tag">obstacle guard</div><h3>🧱 ToF 前向避障</h3><p>中央 2×2 取最近值：≥ 150 mm 全速，100–150 mm 线性减速，≤ 100 mm 或数据过期就不许前进。</p></div>
+      <div class="card g reveal"><div class="tag">leases</div><h3>⏳ 长指令租约</h3><p>长指令默认租约 3 s，服务端每 1 s 续一次；4 s 没进度就不再续，到期鸭子自己停并回 <code>lease_expired</code>。</p></div>
+      <div class="card g reveal"><div class="tag">disconnect</div><h3>🔌 断线自动停</h3><p>duck-server 在 RTM 上预先登记一条 <code>duck.stop</code> 作为断线消息：连接一断，ConvoAI 自动替它发给鸭子。</p></div>
+      <div class="card g reveal"><div class="tag">shutdown</div><h3>🪑 收尾三步</h3><p>先坐下 → 用同一个 ID 核对坐姿回执 → 卸力并复查。坐姿没确认就<b>不卸力</b>，等人处理。</p></div>
+      <div class="card g reveal"><div class="tag">media relay</div><h3>📷 头部掉线不瘫痪</h3><p>头部 USB 掉线时，音频补静音、视频只暂停画面，各自每 3 s 重连；摄像头不在时暂停靠视觉的动作，对话照常。</p></div>
+    </div>
+
+    <div class="grid" style="margin-top:20px">
+      <div class="diagram reveal">
+        <div class="diagram-title">Shutdown · 退出收尾 <b>mermaid</b></div>
+        <pre class="mermaid">
+flowchart TD
+  Q0["Ctrl+C / RTM 断开"] --> Q1["作废排队中的动作"]
+  Q1 --> Q2{"这次动过吗？"}
+  Q2 -->|"没动过"| Q9["直接退出"]
+  Q2 -->|"动过"| Q3["停止 → 等站稳 → 坐下"]
+  Q3 --> Q4{"同 ID 坐姿回执<br/>复核成功？"}
+  Q4 -->|"是"| Q5["torque-off<br/>released = true 才算数"]
+  Q4 -->|"否"| Q6["⚠️ 中止，不卸力<br/>报告状态等人处理"]
+  Q5 --> Q7["智能体 Leave"]
+  Q6 --> Q7
+  Q9 --> Q7
+        </pre>
+      </div>
+      <div class="diagram reveal">
+        <div class="diagram-title">Relay · 头部 USB 掉线时的音频中转 <b>mermaid</b></div>
+        <pre class="mermaid">
+stateDiagram-v2
+  [*] --> 连接中
+  连接中 --> 正常转发: 音频服务回 OK
+  连接中 --> 静音补帧: ERR 设备不可用
+  静音补帧 --> 连接中: 每 3 s 重试
+  正常转发 --> 静音补帧: USB 掉线，连接断开
+  正常转发 --> 正常转发: 只转发整帧，保证声道对齐
+  静音补帧 --> 静音补帧: 每 20 ms 一帧静音，丢弃智能体语音
+  正常转发 --> [*]: 会话结束
+  静音补帧 --> [*]: 会话结束
+        </pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 10 NUMBERS ═════════════ -->
+<section id="numbers">
+  <div class="wrap">
+    <div class="chapter">10 / By the numbers</div>
+    <h2>用数字说话</h2>
+    <div class="grid g4" style="margin-top:26px">
+      <div class="card stat reveal"><div class="num">15</div><div class="lbl">总线舵机：腿 10 · 头颈 4 · 嘴 1</div></div>
+      <div class="card stat reveal"><div class="num">50<small>Hz</small>/100<small>Hz</small></div><div class="lbl">Linux 策略推理 / STM32 控制环</div></div>
+      <div class="card stat reveal"><div class="num">16<small>ms</small></div><div class="lbl">本地 ten-vad 一帧；停顿 300 ms 提交识别</div></div>
+      <div class="card stat reveal"><div class="num">~0.2<small>s</small></div><div class="lbl">ASR 最终结果约 150–250 ms</div></div>
+      <div class="card stat reveal"><div class="num">0.2‖0.8<small>s</small></div><div class="lbl">闸门和意图模型并行，不再相加</div></div>
+      <div class="card stat reveal"><div class="num">500<small>ms</small></div><div class="lbl">长指令进度上报；租约 3 s、每 1 s 续期</div></div>
+      <div class="card stat reveal"><div class="num">64<small>区</small></div><div class="lbl">8×8 ToF，5 Hz，静止时标准差约 2 mm</div></div>
+      <div class="card stat reveal"><div class="num">1858</div><div class="lbl">条真机心跳用来标定仿真档位</div></div>
+      <div class="card stat reveal"><div class="num">12<small>步</small>150<small>s</small></div><div class="lbl">寻物最多 12 步、150 秒</div></div>
+      <div class="card stat reveal"><div class="num">0.45<small>m</small></div><div class="lbl">闭环走近停在目标前方</div></div>
+      <div class="card stat reveal"><div class="num">6</div><div class="lbl">个 AI 全链路评测场景</div></div>
+      <div class="card stat reveal"><div class="num">198</div><div class="lbl">个自动化测试：端上 120 · 云端 78</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 11 STORY ═════════════ -->
+<section id="story">
+  <div class="wrap">
+    <div class="chapter">11 / Behind the scenes</div>
+    <h2>黑客松现场：<span class="hl">翻车</span>、<span class="hl">修复</span>、再出发</h2>
+
+    <div class="grid g2" style="margin-top:22px">
+      <div class="timeline reveal">
+        <div class="tl"><div class="when">v0 · 原型</div><h4>先让鸭子开口</h4><p>端上直接调 ConvoAI REST，托管 ASR → LLM → TTS 级联，Opus 音频，动作走厂商运行时，全是模拟测试。</p></div>
+        <div class="tl"><div class="when">12-05 · 12-06</div><h4>自研运动控制上真机</h4><p>自己的 Bridge 固件 + ONNX 控制器：自主起身、站立坐下、地面动作联调。</p></div>
+        <div class="tl"><div class="when">12-14</div><h4>ToF 避障 &amp; 行走测试</h4><p>8×8 测距接入，前进前测距、按需启停，排查短距离跳变。</p></div>
+        <div class="tl"><div class="when">12-15</div><h4>v1 云端：说话和决策分开</h4><p>真机发现语音模型抢答、编理由 → 改成先做后说；寻物改成「环视 + 问用户」，真机一次 10.7 s 找到目标。</p></div>
+        <div class="tl"><div class="when">12-16</div><h4>头部 USB 在起立瞬间掉线</h4><p>舵机发力拉低电压，摄像头和麦克风整体掉线 → 加上音视频中转：掉线只记日志、自动重连，对话不中断。同一天的 24 次真机会话后来成了仿真标定数据。</p></div>
+        <div class="tl"><div class="when">12-18</div><h4>v2 云端：独立的 duck-server</h4><p>从 ConvoAI 扩展改成 Custom MLLM 后端：本地 VAD + 流式识别、规则直通、闸门和意图并行；寻物换成流式规划 + 视觉伺服；长指令协议；duck-lab 和标定过的 duck-sim。</p></div>
+      </div>
+      <div>
+        <figure class="reveal">
+          <div class="media"><img src="assets/project/bench.jpg" alt="调试中的 XGO-Duck"></div>
+          <div class="credit">🔧 调试现场：UNO Q、舵机总线、头部 USB 线和一桌子的 Type-C</div>
+        </figure>
+        <div class="video-slot reveal" style="margin-top:16px" data-src="assets/videos/04-behind-the-scenes.mp4">
+          <div class="placeholder">
+            <div class="rec">VIDEO SLOT 04</div>
+            <h4>幕后花絮：调试与翻车合集</h4>
+            <p>放到：</p>
+            <code></code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:40px">踩过的坑 → 学到的事</h3>
+    <div class="diagram reveal" style="margin-top:12px">
+      <table>
+        <thead><tr><th>现象</th><th>原因</th><th>改法</th></tr></thead>
+        <tbody>
+          <tr><td>答应了「向前走」，其实没动</td><td>实时语音模型抢先回答</td><td><b>先做后说</b>：指令先发出，回执写进对话，再开口</td></tr>
+          <tr><td>说完「左转」要等一秒才动</td><td>闸门和意图模型串行</td><td><b>常用指令规则直通</b>，其余两个模型<b>并行</b></td></tr>
+          <tr><td>回一句「好」也要等模型</td><td>每次应答都现场生成</td><td>同音色<b>预录应答</b>，零等待播放</td></tr>
+          <tr><td>转身转过头，目标早就过去了</td><td>转完才看图</td><td><b>视觉刹车</b>：转身时逐帧看，看到就截短剩余角度</td></tr>
+          <tr><td>一步一停，走近太慢</td><td>短指令每段 ≤ 3 s</td><td><b>长指令</b> duck.walk + 租约，边走边修正方向</td></tr>
+          <tr><td>看图模型总说 0.95</td><td>自报置信度没有区分度</td><td>target / maybe / no 三档 + 问用户</td></tr>
+          <tr><td>仿真里好好的，真机就卡住</td><td>理想仿真没有真机的毛病</td><td>用真机数据标定 <b>xgo-2026-12</b> 仿真档位</td></tr>
+          <tr><td>起立瞬间摄像头、麦克风全没了</td><td>头部 USB 掉电重连，会话直接退出</td><td><b>音视频中转</b>：静音补帧、画面暂停、自动重连</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:40px">从 v0 到 v2</h3>
+    <div class="diagram reveal" style="margin-top:12px">
+      <table>
+        <thead><tr><th></th><th>v0 原型</th><th>v1 · 12-15</th><th>v2 · 12-18</th></tr></thead>
+        <tbody>
+          <tr><td>云端形态</td><td>托管级联</td><td>TEN 扩展替换 mllm 节点</td><td>独立 duck-server，Custom MLLM 接入</td></tr>
+          <tr><td>听</td><td>托管 ASR</td><td>Omni 自带</td><td>本地 ten-vad + Qwen ASR 流式</td></tr>
+          <tr><td>决策</td><td>LLM</td><td>闸门 → 意图</td><td>停止词 → 规则 → 闸门 ‖ 意图</td></tr>
+          <tr><td>寻物</td><td>无</td><td>分区环视 + 看图 + 问用户</td><td>流式规划 + 视觉伺服 + 发现器</td></tr>
+          <tr><td>设备协议</td><td>无 RTM</td><td>短指令 + 1 Hz 心跳</td><td>+ 长指令、进度、租约、附加技能</td></tr>
+          <tr><td>验证</td><td>11 个离线测试</td><td>真机 + 测试</td><td>真机 + 标定仿真 + AI 自动评测，198 个测试</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ 12 NEXT ═════════════ -->
+<section id="next">
+  <div class="wrap">
+    <div class="chapter">12 / What's next</div>
+    <h2>下一步</h2>
+    <div class="grid g3" style="margin-top:22px">
+      <div class="card c reveal"><div class="tag">hardware</div><h3>🔋 供电与线材</h3><p>给头部单独稳压、加固 USB 线，彻底解决起立瞬间掉线。</p></div>
+      <div class="card c reveal"><div class="tag">voice</div><h3>🗣️ 停止词更聪明</h3><p>「停车场在哪」不该触发急停：从子串匹配改成结合语义判断。</p></div>
+      <div class="card c reveal"><div class="tag">eval</div><h3>📊 跑分上墙</h3><p>把 6 个自动评测场景跑成固定基线，每次改动都对比反应时间、成功率和裁判分数。</p></div>
+    </div>
+
+    <div class="video-slot reveal" style="margin-top:24px" data-src="assets/videos/05-closing.mp4">
+      <div class="placeholder">
+        <div class="rec">VIDEO SLOT 05</div>
+        <h4>结尾彩蛋 / 团队介绍</h4>
+        <p>放到：</p>
+        <code></code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+<div class="ascii">   __
+ &lt;(o )___    QUACK! 嘎！
+  ( ._&gt; /    built at HACKDAY 2026
+   `---'</div>
+    <div>端上代码：<code>nihaoya/</code>（duck-control · convo）· 云端代码：<code>hackday-duck</code> 分支 <code>feat/realtime-tasks</code>（server · lab · tools/duck_sim，提交 0963fcd，12-18）</div>
+    <div>XGO-Duck 产品图片与官方视频来自 <a href="https://www.xgorobot.com/duck.html" target="_blank" rel="noopener">陆吾智能 xgorobot.com</a>，版权归原作者所有，仅用于项目展示。</div>
+  </div>
+</footer>
+
+
+<script src="vendor/mermaid.min.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
